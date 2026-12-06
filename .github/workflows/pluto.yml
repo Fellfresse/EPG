@@ -41,7 +41,7 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git add PlutoTV/
           if ! git diff --staged --quiet; then
-            git commit -m "Update Pluto TV DACH EPG & Senderliste am $RUN_DATE"
+            git commit -m "Update: $RUN_DATE"
             git push
           else
             echo "Keine Änderungen vorhanden."
