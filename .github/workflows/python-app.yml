@@ -10,10 +10,14 @@ permissions:
   contents: write # Erlaubt dem Workflow, die aktualisierten Dateien zu committen
 
 jobs:
-  build-epg:
+  pluto-epg:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Get current date
+        id: date
+        run: echo "RUN_DATE=$(TZ='Europe/Berlin' date +'%d-%m-%Y  %H:%M MEZ')" >> $GITHUB_ENV
+
       - name: Repository auschecken
         uses: actions/checkout@v4
 
@@ -37,7 +41,7 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git add PlutoTV/
           if ! git diff --staged --quiet; then
-            git commit -m "chore: Update Pluto TV DACH EPG & Senderliste [skip ci]"
+            git commit -m "Update Pluto TV DACH EPG & Senderliste am $RUN_DATE"
             git push
           else
             echo "Keine Änderungen vorhanden."
