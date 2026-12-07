@@ -1,3 +1,6 @@
+=== Update 07.12.2026 12:28 CET ===
++ TV TOTAL (DE, AT, CH)
+
 === Update 07.12.2026 02:51 CET ===
 + Star Trek: Deep Space Nine (DE, AT, CH)
 + The Last Flight (DE, AT, CH)
@@ -18,15 +21,6 @@
 - Star Trek: Deep Space Nine (AT, CH)
 - Star Trek: The Original Series (DE)
 - The Last Flight (AT, CH)
-
-=== Update 06.12.2026 21:39 CET ===
-+ CouchZone – The Pluto TV Darts Watch Party (DE)
-+ MODUS Super Series - Deutsche Woche (DE)
-+ Star Trek: Deep Space Nine (AT, CH)
-+ Star Trek: The Original Series (DE)
-+ The Last Flight (AT, CH)
-- Star Trek: Deep Space Nine (DE, AT, CH)
-- The Last Flight (DE, AT, CH)
 
 === Gesamtliste ===
 21 Jump Street (DE, AT, CH)
@@ -221,6 +215,7 @@ The Outer Limits (DE, AT, CH)
 The Real Housewives (DE, AT, CH)
 Top Gear (DE, AT, CH)
 Totally Turtles (DE, AT, CH)
+TV TOTAL (DE, AT, CH)
 Täterjagd (DE, AT, CH)
 Ultimate Hype (DE, AT, CH)
 Unentdeckt – Mörder unter uns (DE, AT, CH)
