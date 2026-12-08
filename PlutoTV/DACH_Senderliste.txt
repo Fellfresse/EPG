@@ -1,3 +1,6 @@
+=== Update 08.12.2026 02:54 CET ===
+- The Last Flight (DE, AT, CH)
+
 === Update 07.12.2026 12:28 CET ===
 + TV TOTAL (DE, AT, CH)
 
@@ -9,18 +12,6 @@
 - Star Trek: Deep Space Nine (DE, CH)
 - Star Trek: The Original Series (AT)
 - The Last Flight (DE, CH)
-
-=== Update 06.12.2026 23:29 CET ===
-+ CouchZone – The Pluto TV Darts Watch Party (AT)
-+ MODUS Super Series - Deutsche Woche (AT)
-+ Star Trek: Deep Space Nine (DE, CH)
-+ Star Trek: The Original Series (AT)
-+ The Last Flight (DE, CH)
-- CouchZone – The Pluto TV Darts Watch Party (DE)
-- MODUS Super Series - Deutsche Woche (DE)
-- Star Trek: Deep Space Nine (AT, CH)
-- Star Trek: The Original Series (DE)
-- The Last Flight (AT, CH)
 
 === Gesamtliste ===
 21 Jump Street (DE, AT, CH)
@@ -209,7 +200,6 @@ Telenovela ZDF (DE, AT, CH)
 Tennis Channel (DE, AT, CH)
 Terra Mater WILD (DE, AT, CH)
 The L Word – Wenn Frauen lieben (DE, AT, CH)
-The Last Flight (DE, AT, CH)
 The Librarians (DE, AT, CH)
 The Outer Limits (DE, AT, CH)
 The Real Housewives (DE, AT, CH)
