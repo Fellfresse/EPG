@@ -1,17 +1,11 @@
+=== Update 11.12.2026 15:57 CET ===
+- South Park: Halloween (DE, AT, CH)
+
 === Update 08.12.2026 02:54 CET ===
 - The Last Flight (DE, AT, CH)
 
 === Update 07.12.2026 12:28 CET ===
 + TV TOTAL (DE, AT, CH)
-
-=== Update 07.12.2026 02:51 CET ===
-+ Star Trek: Deep Space Nine (DE, AT, CH)
-+ The Last Flight (DE, AT, CH)
-- CouchZone – The Pluto TV Darts Watch Party (AT)
-- MODUS Super Series - Deutsche Woche (AT)
-- Star Trek: Deep Space Nine (DE, CH)
-- Star Trek: The Original Series (AT)
-- The Last Flight (DE, CH)
 
 === Gesamtliste ===
 21 Jump Street (DE, AT, CH)
@@ -179,7 +173,6 @@ Sea Patrol (DE, AT, CH)
 Seaquest (DE, AT, CH)
 South Park: Butters Collection (DE, AT, CH)
 South Park: Cartman Collection (DE, AT, CH)
-South Park: Halloween (DE, AT, CH)
 South Park: Kenny Collection (DE, AT, CH)
 South Park: Kyle Collection (DE, AT, CH)
 South Park: Original Version (DE, AT, CH)
