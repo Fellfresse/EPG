@@ -410,7 +410,7 @@ class PlutoEPGClient:
         compressed_file_path = os.path.join(self.epg_dir, os.path.basename(file_name))
 
         generated_ts = datetime.now(pytz.timezone("Europe/Berlin")).strftime("%d.%m.%Y %H:%M:%S %Z")
-        root = ET.Element("tv", attrib={"generator-info-name": f"Fellfresse Pluto {region_label} EPG", "generated-ts": generated_ts})
+        root = ET.Element("tv", attrib={"generator-info-name": f"Fellfresse Pluto {region_label} EPG", "generated": generated_ts})
         seen_channels = set()
         seen_programmes = set()
         all_program_data = []
@@ -452,7 +452,6 @@ class PlutoEPGClient:
         ET.indent(ET.ElementTree(root), '  ')
         header = (
             f'<?xml version="1.0" encoding="latin-1"?>\n'
-            f'<!-- Automatisch erstellt von Fellfresse am {generated_ts} -->\n'
             f'<!DOCTYPE tv SYSTEM "xmltv.dtd">\n'
         )
         with gzip.open(compressed_file_path, 'wt', encoding='latin-1', errors='xmlcharrefreplace') as f_out:
