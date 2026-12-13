@@ -1,13 +1,14 @@
 name: Update Pluto TV EPG
 
 on:
-  schedule:
-    # Läuft automatisch alle 2 Stunden 
-    - cron: '15 */2 * * *'
-  workflow_dispatch: # Ermöglicht manuelles Starten unter "Actions" auf GitHub
+  repository_dispatch:
+    types:
+      - bau_2-H
+  push:
+  workflow_dispatch:
 
 permissions:
-  contents: write # Erlaubt dem Workflow, die aktualisierten Dateien zu committen
+  contents: write
 
 jobs:
   pluto-epg:
