@@ -1,4 +1,8 @@
-=== Erstellt: 15.12.2026 09:20:20 CET ===
+=== Erstellt: 15.12.2026 11:20:30 CET ===
+
+=== Änderung 15.12.2026 11:20 CET ===
++ Beauty and the Beast (DE, AT, CH)
+- The Librarians (DE, AT, CH)
 
 === Alle Sender (203 Sender) ===
 Büro, Büro (DE)
@@ -17,6 +21,7 @@ Ax Men - Die Holzfäller (DE, AT, CH)
 Axel! (DE, AT, CH)
 BBC Earth (DE, AT, CH)
 BBC Lifestyle (DE, AT, CH)
+Beauty and the Beast (DE, AT, CH)
 Becker (DE, AT, CH)
 Beverly Hills 90210 (DE, AT, CH)
 BIG BROTHER CLASSIC (DE, AT, CH)
@@ -186,7 +191,6 @@ Telenovela ZDF (DE, AT, CH)
 Tennis Channel (DE, AT, CH)
 Terra Mater WILD (DE, AT, CH)
 The L Word – Wenn Frauen lieben (DE, AT, CH)
-The Librarians (DE, AT, CH)
 The Outer Limits (DE, AT, CH)
 The Real Housewives (DE, AT, CH)
 Top Gear (DE, AT, CH)
