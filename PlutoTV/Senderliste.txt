@@ -1,10 +1,13 @@
-=== Erstellt: 18.12.2026 09:20:42 CET ===
+=== Erstellt: 18.12.2026 11:20:41 CET ===
+
+=== Änderung 18.12.2026 11:20 CET ===
++ Die Straßen von San Francisco (DE, AT, CH)
 
 === Änderung 15.12.2026 11:20 CET ===
 + Beauty and the Beast (DE, AT, CH)
 - The Librarians (DE, AT, CH)
 
-=== Alle Sender (203 Sender) ===
+=== Alle Sender (204 Sender) ===
 Büro, Büro (DE)
 Der Fahnder (DE)
 Red Bull TV (DE, AT)
@@ -49,6 +52,7 @@ Die fliegenden Ärzte (DE, AT, CH)
 Die glorreichen Sieben (DE, AT, CH)
 Die Nanny (DE, AT, CH)
 Die Sieben-Millionen-Dollar-Frau (DE, AT, CH)
+Die Straßen von San Francisco (DE, AT, CH)
 Die Thundermans (DE, AT, CH)
 Dominance FC TV (DE, AT, CH)
 Don Matteo (DE, AT, CH)
