@@ -1,4 +1,10 @@
-=== Erstellt: 18.12.2026 11:20:41 CET ===
+=== Erstellt: 18.12.2026 13:20:35 CET ===
+
+=== Änderung 18.12.2026 13:20 CET ===
++ DMAX (DE, AT, CH)
++ HGTV (DE, AT, CH)
++ Tele 5 (DE, AT, CH)
++ TLC (DE, AT, CH)
 
 === Änderung 18.12.2026 11:20 CET ===
 + Die Straßen von San Francisco (DE, AT, CH)
@@ -7,7 +13,7 @@
 + Beauty and the Beast (DE, AT, CH)
 - The Librarians (DE, AT, CH)
 
-=== Alle Sender (204 Sender) ===
+=== Alle Sender (208 Sender) ===
 Büro, Büro (DE)
 Der Fahnder (DE)
 Red Bull TV (DE, AT)
@@ -54,6 +60,7 @@ Die Nanny (DE, AT, CH)
 Die Sieben-Millionen-Dollar-Frau (DE, AT, CH)
 Die Straßen von San Francisco (DE, AT, CH)
 Die Thundermans (DE, AT, CH)
+DMAX (DE, AT, CH)
 Dominance FC TV (DE, AT, CH)
 Don Matteo (DE, AT, CH)
 Drake & Josh (DE, AT, CH)
@@ -75,6 +82,7 @@ Germany Shore (DE, AT, CH)
 Gigolos (DE, AT, CH)
 Hausmeister Krause (DE, AT, CH)
 Hell's Kitchen (DE, AT, CH)
+HGTV (DE, AT, CH)
 iCarly (DE, AT, CH)
 Ice Pilots (DE, AT, CH)
 Jane the Virgin (DE, AT, CH)
@@ -191,12 +199,14 @@ Stromberg (DE, AT, CH)
 Swamp People (DE, AT, CH)
 Takeshi's Castle (DE, AT, CH)
 Talk?Now! (DE, AT, CH)
+Tele 5 (DE, AT, CH)
 Telenovela ZDF (DE, AT, CH)
 Tennis Channel (DE, AT, CH)
 Terra Mater WILD (DE, AT, CH)
 The L Word – Wenn Frauen lieben (DE, AT, CH)
 The Outer Limits (DE, AT, CH)
 The Real Housewives (DE, AT, CH)
+TLC (DE, AT, CH)
 Top Gear (DE, AT, CH)
 Totally Turtles (DE, AT, CH)
 TV TOTAL (DE, AT, CH)
