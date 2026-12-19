@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 jobs:
-  pluto-epg:
+  plex-epg:
     runs-on: ubuntu-latest
 
     steps:
