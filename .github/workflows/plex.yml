@@ -1,4 +1,4 @@
-name: Update Plex TV EPG
+name: PlexTV
 
 on:
   repository_dispatch:
