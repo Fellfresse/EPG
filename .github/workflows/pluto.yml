@@ -1,4 +1,4 @@
-name: Update Pluto TV EPG
+name: PlutoTV
 
 on:
   repository_dispatch:
