@@ -3,7 +3,7 @@ name: Update Pluto TV EPG
 on:
   repository_dispatch:
     types:
-      - bau_2-H
+      - pluto
   push:
   workflow_dispatch:
 
