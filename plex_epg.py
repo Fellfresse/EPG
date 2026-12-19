@@ -31,8 +31,8 @@ CHANNELS_CACHE_FILE = "./PlexTV/channels.json"    # Zielverzeichnis für Kanal-C
 SENDERLISTE_FILE    = "./PlexTV/Senderliste.txt"  # Änderungsprotokoll & Senderübersicht
 CACHE_MAX_AGE_HOURS = 12                          # EPG/Kanalliste nach dieser Stundenzahl erneuern
 CHANGELOG_DAYS      = 5                           # Aufbewahrungsdauer für +/- Änderungen in Tagen
-MAX_WORKERS         = 3                           # Parallele Threads für EPG-Abruf (schont API vor HTTP 429)
-EPG_DAYS            = 6                           # Anzahl der EPG-Tage (heute + N-1)
+MAX_WORKERS         = 6                           # Parallele Threads für EPG-Abruf (schont API vor HTTP 429)
+EPG_DAYS            = 5                           # Anzahl der EPG-Tage (heute + N-1)
 REQUEST_TIMEOUT     = 30
 LOCAL_TZ            = ZoneInfo("Europe/Berlin")
 
