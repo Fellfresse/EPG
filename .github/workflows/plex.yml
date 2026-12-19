@@ -1,0 +1,49 @@
+name: Update Plex TV EPG
+
+on:
+  repository_dispatch:
+    types:
+      - plex
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pluto-epg:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get current date
+        id: date
+        run: echo "RUN_DATE=$(TZ='Europe/Berlin' date +'%d-%m-%Y  %H:%M MEZ')" >> $GITHUB_ENV
+
+      - name: Repository auschecken
+        uses: actions/checkout@v6
+
+      - name: Python 3.12 einrichten
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Abhängigkeiten installieren
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests pytz
+
+      - name: Pluto TV EPG & Senderliste generieren
+        run: |
+          python plex_epg.py
+
+      - name: Änderungen in Git committen und pushen
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add PlutoTV/
+          if ! git diff --staged --quiet; then
+            git commit -m "Update: $RUN_DATE"
+            git push
+          else
+            echo "Keine Änderungen vorhanden."
+          fi
