@@ -31,8 +31,8 @@ CHANNELS_CACHE_FILE = "./PlexTV/channels.json"    # Zielverzeichnis für Kanal-C
 SENDERLISTE_FILE    = "./PlexTV/Senderliste.txt"  # Änderungsprotokoll & Senderübersicht
 CACHE_MAX_AGE_HOURS = 12                          # EPG/Kanalliste nach dieser Stundenzahl erneuern
 CHANGELOG_DAYS      = 5                           # Aufbewahrungsdauer für +/- Änderungen in Tagen
-MAX_WORKERS         = 6                           # Parallele Threads für EPG-Abruf (schont API vor HTTP 429)
-EPG_DAYS            = 5                           # Anzahl der EPG-Tage (heute + N-1)
+MAX_WORKERS         = 12                          # Parallele Threads für EPG-Abruf (optimiert)
+EPG_DAYS            = 6                           # Anzahl der EPG-Tage (heute + N-1)
 REQUEST_TIMEOUT     = 30
 LOCAL_TZ            = ZoneInfo("Europe/Berlin")
 
@@ -77,57 +77,6 @@ BASE_PARAMS = {
 }
 
 _thread_local = threading.local()
-_print_lock = threading.Lock()
-SHOW_PROGRESS = sys.stdout.isatty()  # Automatisch deaktiviert bei Cron/Umleitung
-
-# ---------------------------------------------------------------------------
-# Fortschrittsanzeige
-# ---------------------------------------------------------------------------
-
-def print_progress_bar(
-    current: int,
-    total: int,
-    prefix: str = "Fortschritt",
-    suffix: str = "",
-    length: int = 28,
-    start_time: float | None = None,
-):
-    """Gibt einen Fortschrittsbalken nur im interaktiven Terminal aus (nicht im Cronjob)."""
-    if not SHOW_PROGRESS:
-        return
-
-    if total <= 0:
-        percent = 100.0
-        filled = length
-    else:
-        percent = min(100.0, (current / total) * 100)
-        filled = int(length * current // total)
-
-    bar = "█" * filled + "░" * (length - filled)
-
-    eta_str = ""
-    if start_time is not None and 0 < current < total:
-        elapsed = time.time() - start_time
-        rate = current / elapsed
-        if rate > 0:
-            eta_sec = int((total - current) / rate)
-            mins, secs = divmod(eta_sec, 60)
-            eta_str = f" | ETA {mins:02d}:{secs:02d}"
-    elif start_time is not None and current >= total:
-        elapsed = int(time.time() - start_time)
-        mins, secs = divmod(elapsed, 60)
-        eta_str = f" | Dauer {mins:02d}:{secs:02d}"
-
-    line = f"\r{prefix} |{bar}| {current}/{total} ({percent:5.1f}%){eta_str}"
-    if suffix:
-        line += f" - {suffix}"
-
-    with _print_lock:
-        sys.stdout.write(f"{line:<115}")
-        sys.stdout.flush()
-        if current >= total:
-            sys.stdout.write("\n")
-            sys.stdout.flush()
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -164,7 +113,7 @@ logger.addHandler(_stderr_handler)
 # Hilfsfunktionen & Session-Handling
 # ---------------------------------------------------------------------------
 
-def _make_session(retries: int = 3, backoff: float = 2.0) -> requests.Session:
+def _make_session(retries: int = 3, backoff: float = 1.5) -> requests.Session:
     session = requests.Session()
     retry = Retry(
         total=retries,
@@ -172,7 +121,7 @@ def _make_session(retries: int = 3, backoff: float = 2.0) -> requests.Session:
         status_forcelist=[429, 500, 502, 503, 504],
         raise_on_status=False,
     )
-    adapter = HTTPAdapter(max_retries=retry)
+    adapter = HTTPAdapter(max_retries=retry, pool_connections=MAX_WORKERS, pool_maxsize=MAX_WORKERS)
     session.mount("https://", adapter)
     session.mount("http://", adapter)
     return session
@@ -180,7 +129,7 @@ def _make_session(retries: int = 3, backoff: float = 2.0) -> requests.Session:
 def _get_thread_session() -> requests.Session:
     """Gibt eine wiederverwendbare Session pro Thread zurück (Keep-Alive)."""
     if not hasattr(_thread_local, "session"):
-        _thread_local.session = _make_session(retries=3, backoff=2.0)
+        _thread_local.session = _make_session(retries=3, backoff=1.5)
     return _thread_local.session
 
 def _new_client_id() -> str:
@@ -207,10 +156,10 @@ def cleanup_output_dir():
         logger.info("EPG-Verzeichnis erstellt: %s", os.path.abspath(EPG_OUTPUT_DIR))
 
 def write_epg_file(filename: str, content: str):
-    """Schreibt eine XML-Datei mit maximaler Gzip-Kompression in EPG_OUTPUT_DIR."""
+    """Schreibt eine XML-Datei mit schneller Gzip-Kompression (Stufe 6) in EPG_OUTPUT_DIR."""
     os.makedirs(EPG_OUTPUT_DIR, exist_ok=True)
     filepath = os.path.join(EPG_OUTPUT_DIR, filename + ".gz")
-    with gzip.open(filepath, "wt", encoding="utf-8", compresslevel=9) as fh:
+    with gzip.open(filepath, "wt", encoding="utf-8", compresslevel=6) as fh:
         fh.write(content)
     logger.info("Gespeichert: %s  (%d Bytes komprimiert)", filepath, os.path.getsize(filepath))
 
@@ -433,7 +382,7 @@ def save_channels_cache(channels_by_region: dict):
     logger.info("channels.json gespeichert – %d Regionen", len(minimal_channels))
 
 # ---------------------------------------------------------------------------
-# Plex-Token (wird immer frisch geholt)
+# Plex-Token (wird parallel für alle Regionen geholt)
 # ---------------------------------------------------------------------------
 
 def get_anonymous_token(region: str = "de") -> tuple[str | None, str | None]:
@@ -453,13 +402,13 @@ def get_anonymous_token(region: str = "de") -> tuple[str | None, str | None]:
                     timeout=15,
                 )
                 if resp.status_code == 429:
-                    wait = (2 ** attempt) * 10 + random.uniform(0, 5)
+                    wait = (2 ** attempt) * 5 + random.uniform(0, 3)
                     logger.warning("HTTP 429 beim Token-Abruf (Versuch %d) – warte %.0f Sek.", attempt + 1, wait)
                     time.sleep(wait)
                     continue
                 if resp.status_code not in (200, 201):
                     logger.warning("Token HTTP %d (%s): %s", resp.status_code, region, resp.text[:200])
-                    time.sleep(5)
+                    time.sleep(2)
                     continue
 
                 content_type = resp.headers.get("Content-Type", "")
@@ -478,7 +427,7 @@ def get_anonymous_token(region: str = "de") -> tuple[str | None, str | None]:
                             "Token-Versuch %d fehlgeschlagen (%s): XML-Parse-Fehler: %s",
                             attempt + 1, region, exc,
                         )
-                        time.sleep(5)
+                        time.sleep(2)
                         continue
                 else:
                     try:
@@ -491,7 +440,7 @@ def get_anonymous_token(region: str = "de") -> tuple[str | None, str | None]:
                                 "Token-Versuch %d fehlgeschlagen (%s): unbekanntes Format bei HTTP %d",
                                 attempt + 1, region, resp.status_code,
                             )
-                            time.sleep(5)
+                            time.sleep(2)
                             continue
 
                 if token:
@@ -499,10 +448,10 @@ def get_anonymous_token(region: str = "de") -> tuple[str | None, str | None]:
                     return token, client_id
 
                 logger.warning("Token-Versuch %d fehlgeschlagen (%s): kein authToken erhalten.", attempt + 1, region)
-                time.sleep(5)
+                time.sleep(2)
             except Exception as exc:
                 logger.warning("Token-Versuch %d fehlgeschlagen (%s): %s", attempt + 1, region, exc)
-                time.sleep(5)
+                time.sleep(2)
     finally:
         session.close()
 
@@ -510,7 +459,7 @@ def get_anonymous_token(region: str = "de") -> tuple[str | None, str | None]:
     return None, None
 
 # ---------------------------------------------------------------------------
-# Kanalsuche (läuft nur, wenn der Cache veraltet ist oder fehlt)
+# Kanalsuche (läuft parallel über Genres, nur wenn Cache veraltet ist)
 # ---------------------------------------------------------------------------
 
 def _fetch_genres(session: requests.Session, token: str, client_id: str, ip: str) -> dict[str, str]:
@@ -536,12 +485,13 @@ def _fetch_genres(session: requests.Session, token: str, client_id: str, ip: str
         return {}
 
 def _fetch_channels_for_genre(
-    session: requests.Session, genre_slug: str, token: str, client_id: str, ip: str
+    genre_slug: str, token: str, client_id: str, ip: str
 ) -> list[dict]:
     """GET epg.provider.plex.tv/lineups/plex/channels?genre={slug}"""
     url     = f"https://epg.provider.plex.tv/lineups/plex/channels?genre={genre_slug}"
     headers = {**BASE_HEADERS, "X-Forwarded-For": ip}
     params  = {**BASE_PARAMS, "X-Plex-Token": token, "X-Plex-Client-Identifier": client_id}
+    session = _get_thread_session()
     try:
         resp = session.get(url, headers=headers, params=params, timeout=REQUEST_TIMEOUT)
         if resp.status_code != 200:
@@ -563,7 +513,7 @@ def _fetch_channels_for_genre(
         return []
 
 def fetch_channels_from_api(token: str, client_id: str, region: str) -> dict[str, dict]:
-    """Findet alle Kanäle für *region* über alle Genre-Kategorien."""
+    """Findet alle Kanäle für *region* parallel über alle Genre-Kategorien mit fortlaufendem Log."""
     ip      = GEO_IPS.get(region, GEO_IPS["de"])
     session = _make_session()
     try:
@@ -573,34 +523,31 @@ def fetch_channels_from_api(token: str, client_id: str, region: str) -> dict[str
 
         channels: dict[str, dict] = {}
         total_genres = len(genres)
+        completed_genres = 0
         start_ts = time.time()
 
-        logger.info("  Starte Kanalsuche für %s über %d Genres …", region.upper(), total_genres)
+        logger.info("[%s] Starte parallele Kanalsuche über %d Genres …", region.upper(), total_genres)
 
-        for idx, (slug, title) in enumerate(genres.items(), start=1):
-            print_progress_bar(
-                idx - 1,
-                total_genres,
-                prefix=f"Kanalsuche ({region.upper()})",
-                suffix=f"Genre: {title[:20]}",
-                start_time=start_ts,
-            )
-            for ch in _fetch_channels_for_genre(session, slug, token, client_id, ip):
-                gk = ch["gridKey"]
-                if not gk:
-                    continue
-                if gk not in channels:
-                    channels[gk] = ch
-            time.sleep(0.15)
+        with ThreadPoolExecutor(max_workers=min(8, total_genres)) as pool:
+            futures = {
+                pool.submit(_fetch_channels_for_genre, slug, token, client_id, ip): title
+                for slug, title in genres.items()
+            }
+            for future in as_completed(futures):
+                title = futures[future]
+                completed_genres += 1
+                for ch in future.result():
+                    gk = ch["gridKey"]
+                    if gk and gk not in channels:
+                        channels[gk] = ch
 
-        print_progress_bar(
-            total_genres,
-            total_genres,
-            prefix=f"Kanalsuche ({region.upper()})",
-            suffix=f"{len(channels)} Kanäle gefunden",
-            start_time=start_ts,
-        )
-        logger.info("  Region %s → %d eindeutige Kanäle", region, len(channels))
+                logger.info(
+                    "[%s] Kanalsuche %d/%d (Genre: %s) – %d Kanäle bisher",
+                    region.upper(), completed_genres, total_genres, title, len(channels)
+                )
+
+        elapsed = time.time() - start_ts
+        logger.info("[%s] Kanalsuche abgeschlossen: %d eindeutige Kanäle (%.1fs)", region.upper(), len(channels), elapsed)
         return channels
     finally:
         session.close()
@@ -844,7 +791,7 @@ def _fetch_epg_for_channel(
 
     session = _get_thread_session()
     try:
-        time.sleep(random.uniform(0.05, 0.2))
+        time.sleep(random.uniform(0.01, 0.03))
         resp = session.get(
             "https://epg.provider.plex.tv/grid",
             headers=headers, params=params, timeout=REQUEST_TIMEOUT,
@@ -893,8 +840,8 @@ def _create_tv_root(region: str) -> ET.Element:
         },
     )
 
-def serialize_xmltv(tv_root: ET.Element, pretty: bool = True) -> str:
-    """Serialisiert ein <tv>-Element sauber inklusive XML-Header und DOCTYPE."""
+def serialize_xmltv(tv_root: ET.Element, pretty: bool = False) -> str:
+    """Serialisiert ein <tv>-Element (ohne langsames Einrücken für maximale Geschwindigkeit)."""
     if pretty:
         ET.indent(tv_root, space="  ")
     xml_body = ET.tostring(tv_root, encoding="unicode")
@@ -911,7 +858,7 @@ def build_epg_tree(
     region:    str,
     days:      int = EPG_DAYS,
 ) -> ET.Element:
-    """Erstellt den XMLTV-ElementTree für *region* über *days* Tage."""
+    """Erstellt den XMLTV-ElementTree für *region* über *days* Tage mit fortlaufendem Log."""
     ip    = GEO_IPS.get(region, GEO_IPS["de"])
     today = datetime.now(LOCAL_TZ)
     dates = [(today + timedelta(days=d)).strftime("%Y-%m-%d") for d in range(days)]
@@ -931,20 +878,13 @@ def build_epg_tree(
 
     tasks = [(ch, date) for ch in channels.values() for date in dates]
     total_tasks = len(tasks)
-    logger.info("  Rufe EPG ab: %d Kanäle × %d Tage = %d Anfragen …",
-                len(channels), days, total_tasks)
+    logger.info("[%s] Starte EPG-Abruf: %d Kanäle × %d Tage = %d Anfragen …",
+                region.upper(), len(channels), days, total_tasks)
 
     all_progs: list[ET.Element] = []
     completed_tasks = 0
     start_ts = time.time()
-
-    print_progress_bar(
-        0,
-        total_tasks,
-        prefix=f"EPG-Abruf ({region.upper()})",
-        suffix="Starte Abruf...",
-        start_time=start_ts,
-    )
+    log_step = max(1, total_tasks // 10)  # Alle 10 % eine fortlaufende Log-Zeile
 
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = {
@@ -958,13 +898,13 @@ def build_epg_tree(
             if progs:
                 all_progs.extend(progs)
 
-            print_progress_bar(
-                completed_tasks,
-                total_tasks,
-                prefix=f"EPG-Abruf ({region.upper()})",
-                suffix=f"{len(all_progs)} Sendungen",
-                start_time=start_ts,
-            )
+            if completed_tasks % log_step == 0 or completed_tasks == total_tasks:
+                percent = (completed_tasks / total_tasks) * 100
+                elapsed = time.time() - start_ts
+                logger.info(
+                    "[%s] Fortschritt: %d/%d (%.0f%%) – %d Sendungen (%.1fs)",
+                    region.upper(), completed_tasks, total_tasks, percent, len(all_progs), elapsed
+                )
 
     seen: set[tuple[str, str, str]] = set()
     unique_progs: list[ET.Element] = []
@@ -977,8 +917,16 @@ def build_epg_tree(
     unique_progs.sort(key=lambda p: (p.attrib["channel"], p.attrib["start"]))
     tv_root.extend(unique_progs)
 
-    logger.info("  EPG: %d eindeutige Sendungen für %s gesammelt", len(unique_progs), region)
+    logger.info("[%s] Abgeschlossen: %d eindeutige Sendungen gesammelt", region.upper(), len(unique_progs))
     return tv_root
+
+def _process_region(region: str, channels: dict[str, dict], token_pair: tuple[str, str], days: int):
+    """Generiert und speichert die XMLTV-Datei für eine einzelne Region."""
+    token, client_id = token_pair
+    logger.info("=== %s (%d Kanäle) ===", region.upper(), len(channels))
+    tv_tree = build_epg_tree(channels, token, client_id, region, days=days)
+    xml_str = serialize_xmltv(tv_tree, pretty=False)
+    write_epg_file(f"epg-{region}.xml", xml_str)
 
 # ---------------------------------------------------------------------------
 # Hauptprogramm
@@ -995,31 +943,30 @@ def parse_args():
         "--days", type=int, default=EPG_DAYS,
         help=f"Anzahl der EPG-Tage (Standard: {EPG_DAYS})",
     )
-    p.add_argument(
-        "--quiet", "-q", action="store_true",
-        help="Deaktiviert den interaktiven Fortschrittsbalken (ideal für Cronjobs)",
-    )
     args = p.parse_args()
     if args.days < 1:
         p.error("--days muss mindestens 1 sein.")
     return args
 
 def main():
-    global SHOW_PROGRESS
     args = parse_args()
-    if args.quiet:
-        SHOW_PROGRESS = False
 
     start_run = time.time()
     logger.info("Starte Plex EPG-Generierung (Regionen: %s, Tage: %d)", ", ".join(args.regions), args.days)
     cleanup_output_dir()
 
-    # ── 1. Frische anonyme Tokens einmalig pro Region abrufen ──────────────
+    # ── 1. Frische anonyme Tokens parallel für alle Regionen abrufen ───────
     tokens_by_region: dict[str, tuple[str, str]] = {}
-    for region in args.regions:
-        token, client_id = get_anonymous_token(region)
-        if token and client_id:
-            tokens_by_region[region] = (token, client_id)
+    with ThreadPoolExecutor(max_workers=len(args.regions)) as pool:
+        future_to_region = {
+            pool.submit(get_anonymous_token, region): region
+            for region in args.regions
+        }
+        for future in as_completed(future_to_region):
+            region = future_to_region[future]
+            token, client_id = future.result()
+            if token and client_id:
+                tokens_by_region[region] = (token, client_id)
 
     # ── 2. Kanal-Metadaten laden (Cache oder API) ─────────────────────────
     channels_by_region = get_channels_for_regions(args.regions, tokens_by_region)
@@ -1028,25 +975,26 @@ def main():
         logger.error("Keine Kanaldaten vorhanden – Abbruch.")
         sys.exit(1)
 
-    # ── 3. Regionale EPG-Dateien erstellen ────────────────────────────────
+    # ── 3. Regionale EPG-Dateien parallel erstellen ───────────────────────
+    valid_regions = []
     for region in args.regions:
         channels = channels_by_region.get(region)
         if not channels:
             logger.warning("Keine Kanäle für Region=%s gefunden – überspringe.", region)
             continue
-
         token_pair = tokens_by_region.get(region)
         if not token_pair:
             logger.error("Kein anonymer Token für Region=%s verfügbar – überspringe.", region)
             continue
+        valid_regions.append((region, channels, token_pair))
 
-        token, client_id = token_pair
-        logger.info("=== %s (%d Kanäle) ===", region.upper(), len(channels))
-
-        # EPG in ./PlexTV erstellen & speichern
-        tv_tree = build_epg_tree(channels, token, client_id, region, days=args.days)
-        xml_str = serialize_xmltv(tv_tree, pretty=True)
-        write_epg_file(f"epg-{region}.xml", xml_str)
+    with ThreadPoolExecutor(max_workers=len(valid_regions) or 1) as pool:
+        futures = [
+            pool.submit(_process_region, region, channels, token_pair, args.days)
+            for region, channels, token_pair in valid_regions
+        ]
+        for future in as_completed(futures):
+            future.result()
 
     elapsed = int(time.time() - start_run)
     mins, secs = divmod(elapsed, 60)
