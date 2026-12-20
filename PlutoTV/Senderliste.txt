@@ -1,4 +1,4 @@
-=== Erstellt: 20.12.2026 09:20:20 CET ===
+=== Erstellt: 20.12.2026 11:20:21 CET ===
 
 === Änderung 18.12.2026 13:20 CET ===
 + DMAX (DE, AT, CH)
@@ -8,10 +8,6 @@
 
 === Änderung 18.12.2026 11:20 CET ===
 + Die Straßen von San Francisco (DE, AT, CH)
-
-=== Änderung 15.12.2026 11:20 CET ===
-+ Beauty and the Beast (DE, AT, CH)
-- The Librarians (DE, AT, CH)
 
 === Alle Sender (208 Sender) ===
 Büro, Büro (DE)
