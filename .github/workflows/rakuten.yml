@@ -34,7 +34,7 @@ jobs:
 
       - name: Rakuten TV EPG & Senderliste
         run: |
-          python rakuten.py
+          python rakuten_epg.py
 
       - name: Änderungen in Git committen und pushen
         run: |
