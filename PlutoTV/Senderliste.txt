@@ -1,13 +1,10 @@
-=== Erstellt: 23.12.2026 09:20:24 CET ===
+=== Erstellt: 23.12.2026 11:20:25 CET ===
 
 === Änderung 18.12.2026 13:20 CET ===
 + DMAX (DE, AT, CH)
 + HGTV (DE, AT, CH)
 + Tele 5 (DE, AT, CH)
 + TLC (DE, AT, CH)
-
-=== Änderung 18.12.2026 11:20 CET ===
-+ Die Straßen von San Francisco (DE, AT, CH)
 
 === Alle Sender (208 Sender) ===
 Büro, Büro (DE)
