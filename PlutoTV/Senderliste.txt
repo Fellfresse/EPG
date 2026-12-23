@@ -1,6 +1,9 @@
-=== Erstellt: 23.12.2026 17:20:21 CET ===
+=== Erstellt: 23.12.2026 19:20:23 CET ===
 
-=== Alle Sender (208 Sender) ===
+=== Änderung 23.12.2026 19:20 CET ===
++ MTV Germany (DE, AT, CH)
+
+=== Alle Sender (209 Sender) ===
 Büro, Büro (DE)
 Der Fahnder (DE)
 Red Bull TV (DE, AT)
@@ -95,6 +98,7 @@ Mork vom Ork (DE, AT, CH)
 MOVIEDOME (DE, AT, CH)
 MTV Catfish TV Show (DE, AT, CH)
 MTV Caught in the Act (DE, AT, CH)
+MTV Germany (DE, AT, CH)
 MTV Ink Master (DE, AT, CH)
 MTV Pluto TV (DE, AT, CH)
 MTV Reality (DE, AT, CH)
