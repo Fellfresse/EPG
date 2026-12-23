@@ -1,10 +1,4 @@
-=== Erstellt: 23.12.2026 11:20:25 CET ===
-
-=== Änderung 18.12.2026 13:20 CET ===
-+ DMAX (DE, AT, CH)
-+ HGTV (DE, AT, CH)
-+ Tele 5 (DE, AT, CH)
-+ TLC (DE, AT, CH)
+=== Erstellt: 23.12.2026 13:20:41 CET ===
 
 === Alle Sender (208 Sender) ===
 Büro, Büro (DE)
