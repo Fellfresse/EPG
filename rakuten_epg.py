@@ -376,7 +376,7 @@ def fetch_country_data(session: requests.Session, country_code: str, config: dic
 
 
 def main():
-    """Hauptfunktion: Ruft EPG-Daten für DE, AT und CH für 3 Tage ab und speichert die DACH-XML sowie DACH_Senderliste.txt."""
+    """Hauptfunktion: Ruft EPG-Daten für DE, AT und CH für 5 Tage ab und speichert die DACH-XML sowie DACH_Senderliste.txt."""
     headers = {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0",
         "Accept": "application/json, text/plain, */*",
@@ -427,7 +427,7 @@ def main():
             generator_name="Fellfresse Rakuten TV DACH EPG",
         )
 
-        dach_output_path = os.path.join(output_dir, "Rakuten_DACH_epg.xml.gz")
+        dach_output_path = os.path.join(output_dir, "epg-dach.xml.gz")
         with gzip.open(dach_output_path, "wb", compresslevel=9) as f:
             f.write(dach_xml)
 
