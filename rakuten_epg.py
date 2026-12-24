@@ -378,7 +378,7 @@ def fetch_country_data(session: requests.Session, country_code: str, config: dic
 
 
 def main():
-    """Hauptfunktion: Ruft EPG-Daten für DE, AT und CH für 5 Tage (inkl. 2 Stunden rückwirkend) ab und speichert die DACH-XML sowie DACH_Senderliste.txt."""
+    """Hauptfunktion: Ruft EPG-Daten für DE, AT und CH für 5 Tage (inkl. 2 Stunden rückwirkend) ab und speichert die DACH-XML sowie Senderliste.txt."""
     headers = {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0",
         "Accept": "application/json, text/plain, */*",
@@ -440,7 +440,7 @@ def main():
 
         write_channels_txt(
             dach_channels,
-            os.path.join(output_dir, "DACH_Senderliste.txt"),
+            os.path.join(output_dir, "Senderliste.txt"),
             history_days=HISTORY_DAYS,
         )
 
