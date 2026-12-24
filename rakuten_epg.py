@@ -34,6 +34,7 @@ import requests
 
 NUM_DAYS = 5
 HISTORY_DAYS = 5
+PAST_HOURS = 2
 
 # Konfiguration für alle DACH-Länder mit individuellen Parametern
 COUNTRIES = {
@@ -71,15 +72,16 @@ def remove_control_characters(s: str) -> str:
     return "".join(ch for ch in s if unicodedata.category(ch)[0] != "C")
 
 
-def get_day_windows(tz: pytz.BaseTzInfo, num_days: int = NUM_DAYS) -> list:
-    """Erstellt Zeitfenster (Start- und Endzeit) für die nächsten X Tage in der jeweiligen Zeitzone."""
+def get_day_windows(tz: pytz.BaseTzInfo, num_days: int = NUM_DAYS, past_hours: int = PAST_HOURS) -> list:
+    """Erstellt Zeitfenster (Start- und Endzeit) ab X Stunden rückwirkend für die nächsten Y Tage in der jeweiligen Zeitzone."""
     now = datetime.now(tz).replace(minute=0, second=0, microsecond=0)
+    start_first_day = now - timedelta(hours=past_hours)
     midnight = tz.localize(datetime.combine(now.date(), time(0, 0)))
 
     windows = []
     for i in range(num_days):
-        # Für den heutigen Tag ab der aktuellen Stunde starten, danach jeweils ab 00:00 Uhr
-        start = now if i == 0 else midnight + timedelta(days=i)
+        # Für den heutigen Tag X Stunden rückwirkend starten, danach jeweils ab 00:00 Uhr
+        start = start_first_day if i == 0 else midnight + timedelta(days=i)
         end = midnight + timedelta(days=i + 1)
         windows.append((start, end))
 
@@ -284,10 +286,10 @@ def write_channels_txt(channels: list, output_path: str, history_days: int = HIS
 def fetch_country_data(session: requests.Session, country_code: str, config: dict, headers: dict, num_days: int = NUM_DAYS) -> tuple:
     """Ruft die EPG-Rohdaten für ein bestimmtes Land ab und gibt Sender- und Programmdaten zurück."""
     tz = pytz.timezone(config["tz"])
-    windows = get_day_windows(tz=tz, num_days=num_days)
+    windows = get_day_windows(tz=tz, num_days=num_days, past_hours=PAST_HOURS)
     url = "https://gizmo.rakuten.tv/v3/live_channels"
 
-    print(f"\nStarte Datenabruf für {num_days} Tage ({country_code} - {config['name']}, per_page={config['per_page']})...")
+    print(f"\nStarte Datenabruf für {num_days} Tage (inkl. {PAST_HOURS}h rückwirkend) ({country_code} - {config['name']}, per_page={config['per_page']})...")
     channels_map = {}
     programmes_map = {}
 
@@ -376,7 +378,7 @@ def fetch_country_data(session: requests.Session, country_code: str, config: dic
 
 
 def main():
-    """Hauptfunktion: Ruft EPG-Daten für DE, AT und CH für 5 Tage ab und speichert die DACH-XML sowie DACH_Senderliste.txt."""
+    """Hauptfunktion: Ruft EPG-Daten für DE, AT und CH für 5 Tage (inkl. 2 Stunden rückwirkend) ab und speichert die DACH-XML sowie DACH_Senderliste.txt."""
     headers = {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0",
         "Accept": "application/json, text/plain, */*",
