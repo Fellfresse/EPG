@@ -1,4 +1,8 @@
-=== Erstellt: 28.12.2026 08:49:15 CET ===
+=== Erstellt: 28.12.2026 16:48:40 CET ===
+
+=== Änderung 28.12.2026 16:48 CET ===
++ That's 70s (DE, AT, CH)
+- that's Christmas (DE, AT, CH)
 
 === Alle Sender (166 Sender) ===
 21 Jump Street (DE)
@@ -129,9 +133,9 @@ Tempora (DE, AT, CH)
 Tennis Channel (DE, AT, CH)
 Tennis+ (DE, AT, CH)
 Terra Mater WILD (DE, AT, CH)
+That's 70s (DE, AT, CH)
 That's 80s (DE, AT, CH)
 That's 90s00s (DE, AT, CH)
-that's Christmas (DE, AT, CH)
 That's ROCK (DE, AT, CH)
 The Design Network (DE, AT, CH)
 The FBI Files (DE, AT, CH)
