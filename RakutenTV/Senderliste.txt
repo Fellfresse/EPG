@@ -1,4 +1,7 @@
-=== Erstellt: 30.12.2026 08:48:54 CET ===
+=== Erstellt: 30.12.2026 16:48:43 CET ===
+
+=== Änderung 30.12.2026 16:48 CET ===
+- Rally.TV FAST+ (DE, AT, CH)
 
 === Änderung 30.12.2026 08:48 CET ===
 + Family - Rakuten TV (DE, AT, CH)
@@ -8,7 +11,7 @@
 + That's 70s (DE, AT, CH)
 - that's Christmas (DE, AT, CH)
 
-=== Alle Sender (166 Sender) ===
+=== Alle Sender (165 Sender) ===
 21 Jump Street (DE)
 Abschnitt 40 (DE, AT, CH)
 Actionfilme - Rakuten TV (DE, AT, CH)
@@ -112,7 +115,6 @@ Profiling Paris (DE, AT, CH)
 Qwest TV (AT, CH)
 RACER International (DE, AT, CH)
 Rakuten VIKI (DE, AT, CH)
-Rally.TV FAST+ (DE, AT, CH)
 Red Bull TV (DE, AT)
 Red Bull TV (CH)
 Revry (DE, AT, CH)
