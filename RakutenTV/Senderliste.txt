@@ -1,4 +1,8 @@
-=== Erstellt: 30.12.2026 00:48:13 CET ===
+=== Erstellt: 30.12.2026 08:48:54 CET ===
+
+=== Änderung 30.12.2026 08:48 CET ===
++ Family - Rakuten TV (DE, AT, CH)
+- Weihnachten - Rakuten TV (DE, AT, CH)
 
 === Änderung 28.12.2026 16:48 CET ===
 + That's 70s (DE, AT, CH)
@@ -52,6 +56,7 @@ Ein Engel auf Erden (DE, AT, CH)
 Euronews LIVE (DE, AT, CH)
 Fabella (DE, AT, CH)
 Fail Army (DE, AT, CH)
+Family - Rakuten TV (DE, AT, CH)
 Fantasja (DE, AT, CH)
 Fashion TV (DE, AT, CH)
 FIFA+ (DE, AT, CH)
@@ -154,7 +159,6 @@ Vevo Pop (DE, AT, CH)
 Vevo Schlager Pop (DE, AT, CH)
 Vier Frauen und ein Todesfall (AT)
 Weather Spy (DE, AT, CH)
-Weihnachten - Rakuten TV (DE, AT, CH)
 Wheels & Steel (DE, AT, CH)
 Wicked Tuna (DE)
 Will & Grace (DE)
