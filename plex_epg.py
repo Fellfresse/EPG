@@ -29,7 +29,7 @@ from urllib3.util.retry import Retry
 EPG_OUTPUT_DIR      = "./PlexTV"                    # Zielverzeichnis für EPG-Dateien
 CHANNELS_CACHE_FILE = "./PlexTV/channels.json"      # Zielverzeichnis für Kanal-Cache
 SENDERLISTE_FILE    = "./PlexTV/Senderliste.txt"    # Änderungsprotokoll & Senderübersicht
-OVERRIDES_FILE      = "./PlexTV/epg.json"           # Optionale EPG-Ersetzungen zwischen Regionen
+OVERRIDES_FILE      = "./PlexTV/epg_overrides.json" # Optionale EPG-Ersetzungen zwischen Regionen
 CACHE_MAX_AGE_HOURS = 11.5                          # EPG/Kanalliste nach dieser Stundenzahl erneuern
 CHANGELOG_DAYS      = 5                             # Aufbewahrungsdauer für +/- Änderungen in Tagen
 MAX_WORKERS         = 12                            # Parallele Threads für EPG-Abruf (optimiert)
@@ -195,12 +195,38 @@ def _find_by_id(channels: dict[str, dict], cid: str) -> dict | None:
 # channels.json Cache & Senderliste.txt (inkl. 5-Tage-Änderungshistorie)
 # ---------------------------------------------------------------------------
 
+def _get_cache_age_seconds(data: dict | None = None) -> float | None:
+    """Ermittelt das Alter der channels.json bevorzugt über das JSON-Feld 'generated'."""
+    if data is None:
+        if not os.path.exists(CHANNELS_CACHE_FILE):
+            return None
+        try:
+            with open(CHANNELS_CACHE_FILE, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception:
+            return None
+
+    gen_str = data.get("generated") if isinstance(data, dict) else None
+    if gen_str:
+        try:
+            gen_dt = datetime.fromisoformat(gen_str)
+            if gen_dt.tzinfo is None:
+                gen_dt = gen_dt.replace(tzinfo=LOCAL_TZ)
+            return max(0.0, (datetime.now(LOCAL_TZ) - gen_dt).total_seconds())
+        except ValueError:
+            pass
+
+    if os.path.exists(CHANNELS_CACHE_FILE):
+        return max(0.0, time.time() - os.path.getmtime(CHANNELS_CACHE_FILE))
+    return None
+
 def _cache_is_fresh() -> bool:
-    """Gibt True zurück, wenn channels.json existiert und jünger als CACHE_MAX_AGE_HOURS ist."""
-    if not os.path.exists(CHANNELS_CACHE_FILE):
+    """Prüft anhand des 'generated'-Zeitstempels in channels.json (inkl. 15 Min. Puffer), ob der Cache gültig ist."""
+    age_seconds = _get_cache_age_seconds()
+    if age_seconds is None:
         return False
-    age_seconds = time.time() - os.path.getmtime(CHANNELS_CACHE_FILE)
-    return age_seconds < CACHE_MAX_AGE_HOURS * 3600
+    max_age_seconds = max(0.0, (CACHE_MAX_AGE_HOURS - 0.25) * 3600)
+    return age_seconds < max_age_seconds
 
 def load_channels_cache() -> dict | None:
     """Lädt channels.json von der Festplatte."""
@@ -211,7 +237,8 @@ def load_channels_cache() -> dict | None:
             data = json.load(fh)
         channels_data = data.get("channels", {})
         total = sum(len(v) for v in channels_data.values())
-        age_hours = (time.time() - os.path.getmtime(CHANNELS_CACHE_FILE)) / 3600
+        age_seconds = _get_cache_age_seconds(data) or 0.0
+        age_hours = age_seconds / 3600
         logger.info(
             "channels.json geladen – %d Regionen, %d Kanäle insgesamt (Alter: %.1f Std.)",
             len(channels_data),
@@ -583,6 +610,7 @@ def fetch_channels_from_api(token: str, client_id: str, region: str) -> dict[str
 def get_channels_for_regions(
     regions: list[str],
     tokens_by_region: dict[str, tuple[str, str]],
+    force_refresh: bool = False,
 ) -> dict[str, dict]:
     """
     Gibt {region: {gridKey: channel_dict}} zurück und vergleicht bei jedem Start.
@@ -590,7 +618,7 @@ def get_channels_for_regions(
     """
     existing_cache = load_channels_cache() or {}
 
-    if _cache_is_fresh() and existing_cache:
+    if not force_refresh and _cache_is_fresh() and existing_cache:
         missing = [r for r in regions if r not in existing_cache]
         if not missing:
             logger.info("Alle Regionen aus dem channels.json-Cache geladen.")
@@ -600,7 +628,10 @@ def get_channels_for_regions(
         channels_by_region = {r: existing_cache[r] for r in regions if r in existing_cache}
         regions_to_fetch   = missing
     else:
-        logger.info("channels.json veraltet oder fehlt – lade alle Regionen neu.")
+        if force_refresh:
+            logger.info("--refresh aktiv – lade Kanallisten für alle Regionen neu.")
+        else:
+            logger.info("channels.json veraltet oder fehlt – lade alle Regionen neu.")
         channels_by_region = {}
         regions_to_fetch   = regions
 
@@ -1019,6 +1050,10 @@ def parse_args():
         "--days", type=int, default=EPG_DAYS,
         help=f"Anzahl der EPG-Tage (Standard: {EPG_DAYS})",
     )
+    p.add_argument(
+        "--refresh", action="store_true",
+        help="Erzwingt das Neuladen der channels.json unabhängig vom Cache-Alter",
+    )
     args = p.parse_args()
     if args.days < 1:
         p.error("--days muss mindestens 1 sein.")
@@ -1055,7 +1090,9 @@ def main():
                 tokens_by_region[region] = (token, client_id)
 
     # ── 2. Kanal-Metadaten laden (Cache oder API) ─────────────────────────
-    channels_by_region = get_channels_for_regions(regions_needed, tokens_by_region)
+    channels_by_region = get_channels_for_regions(
+        regions_needed, tokens_by_region, force_refresh=args.refresh
+    )
 
     if not channels_by_region:
         logger.error("Keine Kanaldaten vorhanden – Abbruch.")
