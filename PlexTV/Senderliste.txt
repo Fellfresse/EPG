@@ -1,10 +1,12 @@
 ====================================================================
-PLEX LIVE TV SENDERLISTE (DACH) – Aktualisiert: 01.01.2027 22:59:16 CET
-Gesamt: 293 Sender (259 DE) (240 AT) (254 CH)
+PLEX LIVE TV SENDERLISTE (DACH) – Aktualisiert: 01.01.2027 23:09:04 CET
+Gesamt: 292 Sender (258 DE) (239 AT) (253 CH)
 ====================================================================
 
-=== Änderungen ===
-(Keine Änderungen in den letzten 5 Tagen)
+=== Update 01.01.2027 23:09:04 CET ===
+- BOOT (AT)
+- BOOT (CH)
+- BOOT (DE)
 
 === Gesamtliste ===
 123GO! (DE, AT, CH)
@@ -34,7 +36,6 @@ Bizaar (DE, AT, CH)
 Bloomberg Originals (DE)
 Bloomberg TV (DE)
 Bondi Rescue (AT, CH)
-BOOT (DE, AT, CH)
 Bowling TV (DE, AT, CH)
 Brat TV (DE, AT, CH)
 Bronco (DE, AT, CH)
