@@ -29,7 +29,7 @@ from urllib3.util.retry import Retry
 EPG_OUTPUT_DIR      = "./PlexTV"                    # Zielverzeichnis für EPG-Dateien
 CHANNELS_CACHE_FILE = "./PlexTV/channels.json"      # Zielverzeichnis für Kanal-Cache
 SENDERLISTE_FILE    = "./PlexTV/Senderliste.txt"    # Änderungsprotokoll & Senderübersicht
-OVERRIDES_FILE      = "./PlexTV/epg.json" # Optionale EPG-Ersetzungen zwischen Regionen
+OVERRIDES_FILE      = "./PlexTV/epg.json"           # Optionale EPG-Ersetzungen zwischen Regionen
 CACHE_MAX_AGE_HOURS = 11.5                          # EPG/Kanalliste nach dieser Stundenzahl erneuern
 CHANGELOG_DAYS      = 5                             # Aufbewahrungsdauer für +/- Änderungen in Tagen
 MAX_WORKERS         = 12                            # Parallele Threads für EPG-Abruf (optimiert)
@@ -225,7 +225,8 @@ def _cache_is_fresh() -> bool:
     age_seconds = _get_cache_age_seconds()
     if age_seconds is None:
         return False
-    max_age_seconds = max(0.0, (CACHE_MAX_AGE_HOURS - 0.25) * 3600)
+    cache_hours = float(CACHE_MAX_AGE_HOURS[0] if isinstance(CACHE_MAX_AGE_HOURS, (tuple, list)) else CACHE_MAX_AGE_HOURS)
+    max_age_seconds = max(0.0, (cache_hours - 0.25) * 3600)
     return age_seconds < max_age_seconds
 
 def load_channels_cache() -> dict | None:
@@ -276,6 +277,40 @@ def _format_channel_label(info: dict) -> str:
     regions_str = ", ".join(info["regions"])
     return f"{info['name']} ({regions_str})"
 
+def _format_update_entry(sign: str, label: str) -> str:
+    """Formatiert eine Update-Zeile im kompakten Status-Spalten-Stil (Variante 2)."""
+    tag = "[+ NEU]" if sign == "+" else "[- WEG]"
+    return f"  {tag}  {label}"
+
+def _merge_update_entries(entries: list[str]) -> list[str]:
+    """Fasst gleiche Sendernamen pro +/- Typ in einer Zeile zusammen: '  [+ NEU]  Sendername (DE, AT, CH)'."""
+    region_order = ["de", "at", "ch"]
+    grouped: dict[tuple[str, str], dict] = {}
+    entry_re = re.compile(r"^(?:\[([+-])\s*(?:NEU|WEG)\]|([+-]))\s+(.+?)\s+\(([A-Za-z0-9_,\s]+)\)$")
+
+    for entry in entries:
+        m = entry_re.match(entry.strip())
+        if not m:
+            continue
+        sign = m.group(1) or m.group(2)
+        name, regs_raw = m.group(3).strip(), m.group(4)
+        key = (sign, name.lower())
+        if key not in grouped:
+            grouped[key] = {"sign": sign, "name": name, "regions": []}
+        for r in regs_raw.split(","):
+            r_up = r.strip().upper()
+            if r_up and r_up not in grouped[key]["regions"]:
+                grouped[key]["regions"].append(r_up)
+
+    result: list[str] = []
+    for item in grouped.values():
+        item["regions"].sort(key=lambda r: region_order.index(r.lower()) if r.lower() in region_order else 99)
+        regs_str = ", ".join(item["regions"])
+        result.append(_format_update_entry(item["sign"], f"{item['name']} ({regs_str})"))
+
+    result.sort(key=lambda s: (0 if "[+ NEU]" in s else 1, s.lower()))
+    return result
+
 def _parse_existing_update_blocks(filepath: str, cutoff_dt: datetime) -> list[tuple[datetime, str, list[str]]]:
     """Liest bestehende Update-Blöcke aus Senderliste.txt und behält Einträge der letzten CHANGELOG_DAYS Tage."""
     if not os.path.exists(filepath):
@@ -303,7 +338,7 @@ def _parse_existing_update_blocks(filepath: str, cutoff_dt: datetime) -> list[tu
         if m:
             if current_dt is not None and current_header is not None and current_entries:
                 if current_dt >= cutoff_dt:
-                    blocks.append((current_dt, current_header, current_entries))
+                    blocks.append((current_dt, current_header, _merge_update_entries(current_entries)))
 
             ts_part = m.group(1)
             try:
@@ -317,12 +352,12 @@ def _parse_existing_update_blocks(filepath: str, cutoff_dt: datetime) -> list[tu
                 current_entries = []
         elif current_header is not None:
             stripped = line.strip()
-            if stripped.startswith("+ ") or stripped.startswith("- "):
+            if stripped.startswith(("+ ", "- ", "[+ NEU]", "[- WEG]")):
                 current_entries.append(stripped)
 
     if current_dt is not None and current_header is not None and current_entries:
         if current_dt >= cutoff_dt:
-            blocks.append((current_dt, current_header, current_entries))
+            blocks.append((current_dt, current_header, _merge_update_entries(current_entries)))
 
     return blocks
 
@@ -343,8 +378,8 @@ def write_senderliste(old_channels: dict, new_channels: dict):
         key=lambda r: region_order.index(r.lower()) if r.lower() in region_order else 99,
     )
 
-    added_items: list[str] = []
-    removed_items: list[str] = []
+    added_grouped: dict[str, dict] = {}
+    removed_grouped: dict[str, dict] = {}
 
     if old_channels:
         for reg in all_regions:
@@ -356,15 +391,33 @@ def write_senderliste(old_channels: dict, new_channels: dict):
             new_reg_keys = set(new_reg.keys())
 
             for k in new_reg_keys - old_reg_keys:
-                name = new_reg[k].get("name", k)
-                added_items.append(f"{name} ({reg_up})")
+                name = new_reg[k].get("name", k).strip()
+                norm = name.lower()
+                if norm not in added_grouped:
+                    added_grouped[norm] = {"name": name, "regions": [reg_up]}
+                elif reg_up not in added_grouped[norm]["regions"]:
+                    added_grouped[norm]["regions"].append(reg_up)
 
             for k in old_reg_keys - new_reg_keys:
-                name = old_reg[k].get("name", k)
-                removed_items.append(f"{name} ({reg_up})")
+                name = old_reg[k].get("name", k).strip()
+                norm = name.lower()
+                if norm not in removed_grouped:
+                    removed_grouped[norm] = {"name": name, "regions": [reg_up]}
+                elif reg_up not in removed_grouped[norm]["regions"]:
+                    removed_grouped[norm]["regions"].append(reg_up)
 
-    added_items.sort(key=lambda s: s.lower())
-    removed_items.sort(key=lambda s: s.lower())
+    for grp in (added_grouped, removed_grouped):
+        for info in grp.values():
+            info["regions"].sort(key=lambda r: region_order.index(r.lower()) if r.lower() in region_order else 99)
+
+    added_items = sorted(
+        (_format_channel_label(info) for info in added_grouped.values()),
+        key=lambda s: s.lower(),
+    )
+    removed_items = sorted(
+        (_format_channel_label(info) for info in removed_grouped.values()),
+        key=lambda s: s.lower(),
+    )
 
     current_items = sorted(
         (_format_channel_label(new_agg[k]) for k in new_keys),
@@ -372,7 +425,10 @@ def write_senderliste(old_channels: dict, new_channels: dict):
     )
 
     if added_items or removed_items:
-        new_entries = [f"+ {item}" for item in added_items] + [f"- {item}" for item in removed_items]
+        new_entries = (
+            [_format_update_entry("+", item) for item in added_items]
+            + [_format_update_entry("-", item) for item in removed_items]
+        )
         existing_blocks.insert(0, (now_dt, f"=== Update {now_str} ===", new_entries))
 
     existing_blocks.sort(key=lambda b: b[0], reverse=True)
