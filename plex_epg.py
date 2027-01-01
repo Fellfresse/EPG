@@ -26,13 +26,14 @@ from urllib3.util.retry import Retry
 # Konfiguration
 # ---------------------------------------------------------------------------
 
-EPG_OUTPUT_DIR      = "./PlexTV"                  # Zielverzeichnis für EPG-Dateien
-CHANNELS_CACHE_FILE = "./PlexTV/channels.json"    # Zielverzeichnis für Kanal-Cache
-SENDERLISTE_FILE    = "./PlexTV/Senderliste.txt"  # Änderungsprotokoll & Senderübersicht
-CACHE_MAX_AGE_HOURS = 12                          # EPG/Kanalliste nach dieser Stundenzahl erneuern
-CHANGELOG_DAYS      = 5                           # Aufbewahrungsdauer für +/- Änderungen in Tagen
-MAX_WORKERS         = 12                          # Parallele Threads für EPG-Abruf (optimiert)
-EPG_DAYS            = 6                           # Anzahl der EPG-Tage (heute + N-1)
+EPG_OUTPUT_DIR      = "./PlexTV"                    # Zielverzeichnis für EPG-Dateien
+CHANNELS_CACHE_FILE = "./PlexTV/channels.json"      # Zielverzeichnis für Kanal-Cache
+SENDERLISTE_FILE    = "./PlexTV/Senderliste.txt"    # Änderungsprotokoll & Senderübersicht
+OVERRIDES_FILE      = "./PlexTV/epg.json"           # Optionale EPG-Ersetzungen zwischen Regionen
+CACHE_MAX_AGE_HOURS = 12                            # EPG/Kanalliste nach dieser Stundenzahl erneuern
+CHANGELOG_DAYS      = 5                             # Aufbewahrungsdauer für +/- Änderungen in Tagen
+MAX_WORKERS         = 12                            # Parallele Threads für EPG-Abruf (optimiert)
+EPG_DAYS            = 6                             # Anzahl der EPG-Tage (heute + N-1)
 REQUEST_TIMEOUT     = 30
 LOCAL_TZ            = ZoneInfo("Europe/Berlin")
 
@@ -162,6 +163,33 @@ def write_epg_file(filename: str, content: str):
     with gzip.open(filepath, "wt", encoding="utf-8", compresslevel=6) as fh:
         fh.write(content)
     logger.info("Gespeichert: %s  (%d Bytes komprimiert)", filepath, os.path.getsize(filepath))
+
+# ---------------------------------------------------------------------------
+# EPG-Overrides (epg_overrides.json inkl. // und # Kommentar-Unterstützung)
+# ---------------------------------------------------------------------------
+
+def load_epg_overrides() -> dict:
+    """Lädt optionale EPG-Ersetzungsregeln aus epg_overrides.json (unterstützt // und # Kommentare)."""
+    if not os.path.exists(OVERRIDES_FILE):
+        return {}
+    try:
+        with open(OVERRIDES_FILE, encoding="utf-8") as fh:
+            lines = [
+                line for line in fh
+                if not line.lstrip().startswith(("//", "#"))
+            ]
+        data = json.loads("".join(lines))
+        logger.info("epg_overrides.json geladen (%d Ziel-Regionen konfiguriert)", len(data))
+        return data
+    except Exception as exc:
+        logger.warning("Konnte epg_overrides.json nicht lesen: %s", exc)
+        return {}
+
+def _find_by_id(channels: dict[str, dict], cid: str) -> dict | None:
+    """Sucht einen Kanal anhand seines gridKeys oder seiner Kanal-ID."""
+    if cid in channels:
+        return channels[cid]
+    return next((ch for ch in channels.values() if str(ch.get("id")) == str(cid)), None)
 
 # ---------------------------------------------------------------------------
 # channels.json Cache & Senderliste.txt (inkl. 5-Tage-Änderungshistorie)
@@ -772,10 +800,11 @@ def _fetch_epg_for_channel(
     token: str,
     client_id: str,
     ip: str,
+    target_channel_id: str | None = None,
 ) -> list[ET.Element]:
     """GET epg.provider.plex.tv/grid?channelGridKey={gk}&date={YYYY-MM-DD}"""
     grid_key   = channel["gridKey"]
-    channel_id = str(channel.get("id") or grid_key)
+    channel_id = target_channel_id or str(channel.get("id") or grid_key)
 
     headers = {
         **BASE_HEADERS,
@@ -852,13 +881,16 @@ def serialize_xmltv(tv_root: ET.Element, pretty: bool = False) -> str:
     )
 
 def build_epg_tree(
-    channels:  dict[str, dict],
-    token:     str,
-    client_id: str,
-    region:    str,
-    days:      int = EPG_DAYS,
+    channels:           dict[str, dict],
+    token:              str,
+    client_id:          str,
+    region:             str,
+    days:               int = EPG_DAYS,
+    overrides:          dict | None = None,
+    channels_by_region: dict | None = None,
+    tokens_by_region:   dict | None = None,
 ) -> ET.Element:
-    """Erstellt den XMLTV-ElementTree für *region* über *days* Tage mit fortlaufendem Log."""
+    """Erstellt den XMLTV-ElementTree für *region* über *days* Tage inkl. optionaler Overrides."""
     ip    = GEO_IPS.get(region, GEO_IPS["de"])
     today = datetime.now(LOCAL_TZ)
     dates = [(today + timedelta(days=d)).strftime("%Y-%m-%d") for d in range(days)]
@@ -876,7 +908,37 @@ def build_epg_tree(
         if logo:
             ET.SubElement(ch_el, "icon", src=logo)
 
-    tasks = [(ch, date) for ch in channels.values() for date in dates]
+    tasks = []
+    reg_overrides      = (overrides or {}).get(region, {})
+    all_region_chs     = channels_by_region or {}
+    all_region_tokens  = tokens_by_region or {}
+
+    for gk, ch in channels.items():
+        target_cid = str(ch.get("id") or gk)
+        fetch_ch, f_tok, f_cid, f_ip = ch, token, client_id, ip
+
+        rule = reg_overrides.get(target_cid) or reg_overrides.get(gk)
+        if rule and isinstance(rule, (list, tuple)) and len(rule) >= 2:
+            src_reg, src_id = str(rule[0]).lower(), str(rule[1])
+            src_ch = _find_by_id(all_region_chs.get(src_reg, {}), src_id)
+            if src_ch and src_reg in all_region_tokens:
+                fetch_ch = src_ch
+                f_tok, f_cid = all_region_tokens[src_reg]
+                f_ip = GEO_IPS.get(src_reg, ip)
+                logger.info(
+                    "[%s] Override: '%s' (%s) nutzt EPG von '%s' (%s)",
+                    region.upper(), ch.get("name", target_cid), target_cid,
+                    src_ch.get("name", src_id), src_reg.upper(),
+                )
+            else:
+                logger.warning(
+                    "[%s] Override für '%s' (%s) -> '%s' (%s) konnte nicht aufgelöst werden.",
+                    region.upper(), ch.get("name", target_cid), target_cid, src_id, src_reg.upper(),
+                )
+
+        for date in dates:
+            tasks.append((fetch_ch, target_cid, date, f_tok, f_cid, f_ip))
+
     total_tasks = len(tasks)
     logger.info("[%s] Starte EPG-Abruf: %d Kanäle × %d Tage = %d Anfragen …",
                 region.upper(), len(channels), days, total_tasks)
@@ -887,10 +949,10 @@ def build_epg_tree(
     log_step = max(1, total_tasks // 10)  # Alle 10 % eine fortlaufende Log-Zeile
 
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        futures = {
-            pool.submit(_fetch_epg_for_channel, ch, date, token, client_id, ip): (ch, date)
-            for ch, date in tasks
-        }
+        futures = [
+            pool.submit(_fetch_epg_for_channel, fetch_ch, date, f_tok, f_cid, f_ip, target_cid)
+            for fetch_ch, target_cid, date, f_tok, f_cid, f_ip in tasks
+        ]
         for future in as_completed(futures):
             progs = future.result()
             completed_tasks += 1
@@ -920,11 +982,25 @@ def build_epg_tree(
     logger.info("[%s] Abgeschlossen: %d eindeutige Sendungen gesammelt", region.upper(), len(unique_progs))
     return tv_root
 
-def _process_region(region: str, channels: dict[str, dict], token_pair: tuple[str, str], days: int):
+def _process_region(
+    region:             str,
+    channels:           dict[str, dict],
+    token_pair:         tuple[str, str],
+    days:               int,
+    overrides:          dict,
+    channels_by_region: dict,
+    tokens_by_region:   dict,
+):
     """Generiert und speichert die XMLTV-Datei für eine einzelne Region."""
     token, client_id = token_pair
     logger.info("=== %s (%d Kanäle) ===", region.upper(), len(channels))
-    tv_tree = build_epg_tree(channels, token, client_id, region, days=days)
+    tv_tree = build_epg_tree(
+        channels, token, client_id, region,
+        days=days,
+        overrides=overrides,
+        channels_by_region=channels_by_region,
+        tokens_by_region=tokens_by_region,
+    )
     xml_str = serialize_xmltv(tv_tree, pretty=False)
     write_epg_file(f"epg-{region}.xml", xml_str)
 
@@ -950,17 +1026,27 @@ def parse_args():
 
 def main():
     args = parse_args()
+    overrides = load_epg_overrides()
+
+    # Sicherstellen, dass Quellregionen aus epg_overrides.json ebenfalls geladen werden
+    regions_needed = list(args.regions)
+    for target_reg in args.regions:
+        for rule in overrides.get(target_reg, {}).values():
+            if isinstance(rule, (list, tuple)) and len(rule) >= 2:
+                src_reg = str(rule[0]).lower()
+                if src_reg in GEO_IPS and src_reg not in regions_needed:
+                    regions_needed.append(src_reg)
 
     start_run = time.time()
     logger.info("Starte Plex EPG-Generierung (Regionen: %s, Tage: %d)", ", ".join(args.regions), args.days)
     cleanup_output_dir()
 
-    # ── 1. Frische anonyme Tokens parallel für alle Regionen abrufen ───────
+    # ── 1. Frische anonyme Tokens parallel für alle benötigten Regionen abrufen ──
     tokens_by_region: dict[str, tuple[str, str]] = {}
-    with ThreadPoolExecutor(max_workers=len(args.regions)) as pool:
+    with ThreadPoolExecutor(max_workers=len(regions_needed)) as pool:
         future_to_region = {
             pool.submit(get_anonymous_token, region): region
-            for region in args.regions
+            for region in regions_needed
         }
         for future in as_completed(future_to_region):
             region = future_to_region[future]
@@ -969,7 +1055,7 @@ def main():
                 tokens_by_region[region] = (token, client_id)
 
     # ── 2. Kanal-Metadaten laden (Cache oder API) ─────────────────────────
-    channels_by_region = get_channels_for_regions(args.regions, tokens_by_region)
+    channels_by_region = get_channels_for_regions(regions_needed, tokens_by_region)
 
     if not channels_by_region:
         logger.error("Keine Kanaldaten vorhanden – Abbruch.")
@@ -990,7 +1076,16 @@ def main():
 
     with ThreadPoolExecutor(max_workers=len(valid_regions) or 1) as pool:
         futures = [
-            pool.submit(_process_region, region, channels, token_pair, args.days)
+            pool.submit(
+                _process_region,
+                region,
+                channels,
+                token_pair,
+                args.days,
+                overrides,
+                channels_by_region,
+                tokens_by_region,
+            )
             for region, channels, token_pair in valid_regions
         ]
         for future in as_completed(futures):
