@@ -165,11 +165,11 @@ def write_epg_file(filename: str, content: str):
     logger.info("Gespeichert: %s  (%d Bytes komprimiert)", filepath, os.path.getsize(filepath))
 
 # ---------------------------------------------------------------------------
-# EPG-Overrides (epg_overrides.json inkl. // und # Kommentar-Unterstützung)
+# EPG-Overrides (epg.json inkl. // und # Kommentar-Unterstützung)
 # ---------------------------------------------------------------------------
 
 def load_epg_overrides() -> dict:
-    """Lädt optionale EPG-Ersetzungsregeln aus epg_overrides.json (unterstützt // und # Kommentare)."""
+    """Lädt optionale EPG-Ersetzungsregeln aus epg.json (unterstützt // und # Kommentare)."""
     if not os.path.exists(OVERRIDES_FILE):
         return {}
     try:
@@ -179,10 +179,10 @@ def load_epg_overrides() -> dict:
                 if not line.lstrip().startswith(("//", "#"))
             ]
         data = json.loads("".join(lines))
-        logger.info("epg_overrides.json geladen (%d Ziel-Regionen konfiguriert)", len(data))
+        logger.info("epg.json geladen (%d Ziel-Regionen konfiguriert)", len(data))
         return data
     except Exception as exc:
-        logger.warning("Konnte epg_overrides.json nicht lesen: %s", exc)
+        logger.warning("Konnte epg.json nicht lesen: %s", exc)
         return {}
 
 def _find_by_id(channels: dict[str, dict], cid: str) -> dict | None:
