@@ -29,7 +29,7 @@ from urllib3.util.retry import Retry
 EPG_OUTPUT_DIR      = "./PlexTV"                    # Zielverzeichnis für EPG-Dateien
 CHANNELS_CACHE_FILE = "./PlexTV/channels.json"      # Zielverzeichnis für Kanal-Cache
 SENDERLISTE_FILE    = "./PlexTV/Senderliste.txt"    # Änderungsprotokoll & Senderübersicht
-OVERRIDES_FILE      = "./PlexTV/epg_overrides.json" # Optionale EPG-Ersetzungen zwischen Regionen
+OVERRIDES_FILE      = "./PlexTV/epg.json" # Optionale EPG-Ersetzungen zwischen Regionen
 CACHE_MAX_AGE_HOURS = 11.5                          # EPG/Kanalliste nach dieser Stundenzahl erneuern
 CHANGELOG_DAYS      = 5                             # Aufbewahrungsdauer für +/- Änderungen in Tagen
 MAX_WORKERS         = 12                            # Parallele Threads für EPG-Abruf (optimiert)
